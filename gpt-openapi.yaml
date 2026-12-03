@@ -1,0 +1,150 @@
+openapi: 3.1.0
+info:
+  title: Obras al Día
+  description: Obras, notas, cosas que pedir y tareas del calendario de la app Obras al Día.
+  version: 1.0.0
+servers:
+  - url: https://lmkchqmwixhqqchlunfa.supabase.co/functions/v1/gpt
+paths:
+  /obras:
+    get:
+      operationId: listarObras
+      summary: Lista obras (por defecto activas y paradas), ordenadas por última visita
+      parameters:
+        - {name: estado, in: query, schema: {type: string, enum: [abiertas, activa, parada, terminada, todas]}}
+        - {name: q, in: query, description: Texto a buscar en código, proyecto o comentario, schema: {type: string}}
+      responses: {'200': {description: OK}}
+    post:
+      operationId: crearObra
+      summary: Crea una obra nueva (activa)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [proyecto], properties: {codigo: {type: string}, proyecto: {type: string}, comentario: {type: string}}}}}
+      responses: {'201': {description: Creada}}
+  /obras/{obra}:
+    parameters:
+      - {name: obra, in: path, required: true, description: id de la obra o su código (p. ej. OB26-00134), schema: {type: string}}
+    get:
+      operationId: verObra
+      summary: Detalle de una obra con notas, pedidos y tareas pendientes
+      responses: {'200': {description: OK}}
+    patch:
+      operationId: actualizarObra
+      summary: Cambia estado o datos del informe semanal de una obra
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                estado: {type: string, enum: [activa, parada, terminada]}
+                comentario: {type: string, description: Comentario que sale en el Excel semanal}
+                inicio: {type: string, description: AAAA-MM-DD}
+                fin: {type: string, description: AAAA-MM-DD}
+                inicioDep: {type: string}
+                finDep: {type: string}
+                tecElec: {type: [number, 'null']}
+                tecClima: {type: [number, 'null']}
+                tecPci: {type: [number, 'null']}
+                jornadas: {type: [number, 'null']}
+                duracion: {type: string}
+      responses: {'200': {description: OK}}
+  /obras/{obra}/notas:
+    parameters:
+      - {name: obra, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: anadirNota
+      summary: Añade una nota a la obra
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [texto], properties: {texto: {type: string}}}}}
+      responses: {'201': {description: Creada}}
+  /obras/{obra}/notas/{nota}:
+    parameters:
+      - {name: obra, in: path, required: true, schema: {type: string}}
+      - {name: nota, in: path, required: true, schema: {type: string}}
+    delete:
+      operationId: borrarNota
+      summary: Borra una nota
+      responses: {'200': {description: OK}}
+  /obras/{obra}/pedidos:
+    parameters:
+      - {name: obra, in: path, required: true, schema: {type: string}}
+    post:
+      operationId: anadirPedido
+      summary: Añade algo que hay que pedir para la obra
+      requestBody:
+        required: true
+        content: {application/json: {schema: {type: object, required: [texto], properties: {texto: {type: string}}}}}
+      responses: {'201': {description: Creado}}
+  /obras/{obra}/pedidos/{pedido}:
+    parameters:
+      - {name: obra, in: path, required: true, schema: {type: string}}
+      - {name: pedido, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: marcarPedido
+      summary: Marca un pedido como hecho (o no) o cambia su texto
+      requestBody:
+        content: {application/json: {schema: {type: object, properties: {hecho: {type: boolean}, texto: {type: string}}}}}
+      responses: {'200': {description: OK}}
+    delete:
+      operationId: borrarPedido
+      summary: Borra un pedido
+      responses: {'200': {description: OK}}
+  /tareas:
+    get:
+      operationId: listarTareas
+      summary: Lista tareas y citas del calendario
+      parameters:
+        - {name: estado, in: query, schema: {type: string, enum: [pendientes, hechas, todas]}}
+        - {name: desde, in: query, description: AAAA-MM-DD, schema: {type: string}}
+        - {name: hasta, in: query, description: AAAA-MM-DD, schema: {type: string}}
+      responses: {'200': {description: OK}}
+    post:
+      operationId: crearTarea
+      summary: Crea una tarea o recordatorio (con fecha sale en el calendario)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [titulo]
+              properties:
+                titulo: {type: string}
+                fecha: {type: string, description: AAAA-MM-DD; vacío = sin fecha}
+                hora: {type: string, description: HH:MM}
+                tipo: {type: string, enum: [visita, presupuesto, llamada, reunion, pedido, gestion, recordatorio, otro]}
+                lugar: {type: string}
+                obraId: {type: string, description: id o código de la obra}
+                nota: {type: string}
+                aviso: {type: boolean}
+      responses: {'201': {description: Creada}}
+  /tareas/{tarea}:
+    parameters:
+      - {name: tarea, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: actualizarTarea
+      summary: Cambia una tarea (fecha, hora, texto) o la marca como hecha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                titulo: {type: string}
+                fecha: {type: string}
+                hora: {type: string}
+                tipo: {type: string, enum: [visita, presupuesto, llamada, reunion, pedido, gestion, recordatorio, otro]}
+                lugar: {type: string}
+                obraId: {type: string}
+                nota: {type: string}
+                aviso: {type: boolean}
+                hecho: {type: boolean}
+      responses: {'200': {description: OK}}
+    delete:
+      operationId: borrarTarea
+      summary: Borra una tarea
+      responses: {'200': {description: OK}}
