@@ -1,5 +1,17 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Obras al Día</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#141112">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Obras">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -44,6 +56,16 @@ h3{font-family:var(--display);font-weight:600;font-size:18px;text-transform:uppe
 .muted{color:var(--muted)}
 .notice{font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);padding:10px 12px}
 .notice.err{color:var(--red);border-color:var(--red)}
+#login{position:fixed;inset:0;z-index:40;background:var(--head);color:var(--head-fg);display:flex;align-items:center;justify-content:center;padding:24px}
+#login[hidden]{display:none}
+#login form{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+#login h1{font-family:'Barlow Condensed',sans-serif;font-size:34px;margin:0;text-transform:uppercase;letter-spacing:.02em}
+#login h1 i{color:var(--red);font-style:normal}
+#login p{margin:0;color:var(--head-muted);font-size:14px}
+#login input{height:48px;border:1px solid #3a3335;background:#1f1b1c;color:#fff;padding:0 12px;font:inherit;font-size:16px}
+#login .msg{min-height:20px;font-size:14px;color:#ff9b9f}
+#login .msg.ok{color:#9be3b9}
+#login .link{background:none;border:0;color:var(--head-muted);text-decoration:underline;font:inherit;font-size:14px;padding:8px 0}
 
 .banner{background:var(--red);color:#fff;padding:12px 14px;display:flex;gap:12px;align-items:center}
 .banner b{font-family:var(--display);font-size:18px;text-transform:uppercase;letter-spacing:.03em;display:block}
@@ -189,12 +211,26 @@ nav.tabbar .badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--ink);color:var(--bg);padding:12px 16px;font-size:14px;font-weight:500;max-width:calc(100% - 32px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 @media (prefers-reduced-motion:no-preference){.toast{animation:up .25s ease-out}@keyframes up{from{transform:translate(-50%,10px);opacity:0}}}
 </style>
+</head>
+<body>
 
 <header class="top gut">
   <div class="mark" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M9 1 3 9h4l-1 6 6-8H8z" fill="#fff"/></svg></div>
   <div class="brand">Obras al día<small id="sub">Gestión de obras</small></div>
   <div class="wk" id="wk">W<b>–</b></div>
 </header>
+
+<div id="login" hidden>
+  <form id="lf" autocomplete="on">
+    <h1>Obras <i>al día</i></h1>
+    <p id="l-sub">Entra con tu correo y contraseña.</p>
+    <input id="l-e" type="email" autocomplete="username" placeholder="Correo" required>
+    <input id="l-p" type="password" autocomplete="current-password" placeholder="Contraseña" minlength="8" required>
+    <div class="msg" id="l-m" role="status"></div>
+    <button class="btn" type="submit" id="l-b">Entrar</button>
+    <button class="link" type="button" id="l-t">Primera vez: crear mi cuenta</button>
+  </form>
+</div>
 
 <main class="gut">
   <div id="status" class="stack" style="margin-bottom:12px"></div>
@@ -252,6 +288,7 @@ nav.tabbar .badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="semanal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -275,7 +312,7 @@ function depLabel(o){const v=o.finDep||o.inicioDep;if(!v)return'Sin definir';con
 function nombre(o){let p=(o.proyecto||'').trim();const c=(o.codigo||'').trim();if(c&&p.toUpperCase().startsWith(c.toUpperCase()))p=p.slice(c.length).replace(/^[\s\-–:]+/,'');return p||c||'Obra sin nombre'}
 
 /* ---------- estado ---------- */
-let db=null, dl=null;
+let db=null, sb=null;
 let OBRAS=[], EVENTOS=[], EXCEL=null;
 let ready={obras:false,eventos:false,excel:false};
 let view='cal', cur=new Date(T.getFullYear(),T.getMonth(),1), sel=TODAY, filt='activa', curObra=null, tab='informe';
@@ -299,7 +336,7 @@ function upObra(id,patch){if(!db)return noDb();return db.doc('obras/'+id).update
 function setEvento(ev){if(!db)return noDb();const {id,...data}=ev;return db.doc('eventos/'+id).set(data).catch(fail)}
 function upEvento(id,patch){if(!db)return noDb();return db.doc('eventos/'+id).update(patch).catch(fail)}
 function delEvento(id){if(!db)return noDb();return db.doc('eventos/'+id).delete().catch(fail)}
-function noDb(){toast('Abre la app con tu sesión de Claude iniciada para guardar cambios.');return Promise.resolve()}
+function noDb(){toast('Inicia sesión para guardar cambios.');return Promise.resolve()}
 
 /* ---------- navegación ---------- */
 function show(v){
@@ -515,29 +552,31 @@ function renderExp(){
       '<button class="btn" id="gen"'+(busy?' disabled':'')+'>Generar '+esc(sig)+' y descargar</button>';
   }
   h+='<div class="row"><label class="btn ghost filebtn">'+(EXCEL?'Cargar otro Excel':'Cargar Excel')+'<input type="file" id="xin" accept=".xlsx"></label>'+(EXCEL?'<span class="muted" style="font-size:13px">Úsalo si has cambiado el Excel fuera de la app.</span>':'')+'</div>';
-  if(!dl)h+='<p class="notice">Para descargar el Excel abre la app en el navegador o en la app de Claude con tu sesión iniciada.</p>';
+  if(EXCEL&&EXCEL.fecha&&EXCEL.b64)h+='<button class="btn ghost" id="reenv">Volver a enviar '+esc(EXCEL.nombre||EXCEL.hoja)+'</button>';
+  if(sb)h+='<p class="muted" style="margin:8px 0 0;font-size:13px">Conectado como '+esc(USER||'')+' · <button class="chip" id="logout">Cerrar sesión</button></p>';
   box.innerHTML=h;
   if($('gosr'))$('gosr').onclick=()=>{filt='sinrevisar';show('obras')};
   if($('gen'))$('gen').onclick=generar;
   $('xin').onchange=e=>{const f=e.target.files[0];if(f)importar(f)};
+  if($('reenv'))$('reenv').onclick=()=>{const b=atob(EXCEL.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);entregarArchivo(EXCEL.nombre||('Obras DS '+EXCEL.hoja+'.xlsx'),u)};
+  if($('logout'))$('logout').onclick=async()=>{await sb.auth.signOut();location.reload()};
 }
 function b64FromBytes(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
 async function generar(){
   if(busy)return; if(!db)return noDb();
   if(!window.Semanal||!window.JSZip){toast('No se ha cargado el generador de Excel. Recarga la página.');return}
-  if(!dl){toast('Las descargas no están disponibles en esta vista.');return}
   busy=true;renderExp();
   try{
     const hoja=Semanal.siguienteHoja(EXCEL.hojas||[],T);
     const lista=abiertas();
     const r=await Semanal.generar(EXCEL.b64,lista,{hoja,fecha:TODAY});
     const nombreArchivo='Obras DS '+hoja+'.xlsx';
-    await dl.save({filename:nombreArchivo,data:new Blob([r.data])});
+    await entregarArchivo(nombreArchivo,r.data);
     // guardar el libro nuevo como plantilla y renumerar filas
     const b64=b64FromBytes(r.data);
     await db.doc('config/excel').set({b64,nombre:nombreArchivo,hoja,hojas:[hoja].concat(EXCEL.hojas||[]),fecha:TODAY});
     await Promise.all(lista.map((o,i)=>db.doc('obras/'+o.id).update({fila:r.filas[i],comentarioAnterior:o.comentario||''})));
-    toast('Excel '+hoja+' generado. Envíalo desde la carpeta de descargas.');
+    toast('Excel '+hoja+' generado y guardado como plantilla.');
   }catch(e){
     if(e&&e.code==='declined')toast('Descarga cancelada. No se ha cambiado nada.');
     else if(e&&e.code)toast('No se pudo descargar ('+e.code+').');
@@ -622,19 +661,105 @@ function maybeToast(){if(toastShown||!ready.eventos)return;toastShown=true;const
 
 /* ---------- conexión a datos ---------- */
 function status(msg,err){$('status').innerHTML=msg?'<p class="notice'+(err?' err':'')+'">'+esc(msg)+'</p>':''}
+/* ---------- entregar el Excel: compartir (Mail/Outlook) o descargar ---------- */
+const XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function descargar(nombreArchivo,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nombreArchivo;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function compartir(nombreArchivo,blob){
+  const file=new File([blob],nombreArchivo,{type:XLSX_MIME});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:nombreArchivo});return true}
+  descargar(nombreArchivo,blob);return true;
+}
+async function entregarArchivo(nombreArchivo,bytes){
+  const blob=new Blob([bytes],{type:XLSX_MIME});
+  // si el navegador no deja compartir tras generar (pide un toque nuevo) o se cancela, mostramos botones
+  try{await compartir(nombreArchivo,blob);return}catch(e){}
+  $('modal').innerHTML='<div class="overlay" id="ov"><div class="form gut"><h3>'+esc(nombreArchivo)+'</h3><p class="muted" style="margin:0">El Excel está listo. Compártelo por correo o Outlook, o guárdalo en Archivos.</p><div class="two"><button class="btn ghost" id="sx-d">Descargar</button><button class="btn" id="sx-s">Compartir</button></div><button class="btn ghost" id="sx-x">Cerrar</button></div></div>';
+  $('sx-s').onclick=()=>compartir(nombreArchivo,blob).catch(()=>{});
+  $('sx-d').onclick=()=>descargar(nombreArchivo,blob);
+  $('sx-x').onclick=closeModal;
+}
+
+/* ---------- datos en Supabase ---------- */
+const SB_URL='https://lmkchqmwixhqqchlunfa.supabase.co';
+const SB_KEY='sb_publishable_mjknMCdgQq6ThGYxQ49WOA_MwNqHdBq';
+let USER='';
+function crearDb(sb){
+  const T3=['obras','eventos','config'];
+  const cache={obras:new Map(),eventos:new Map(),config:new Map()};
+  const subs={obras:[],eventos:[],config:[]};
+  const loaded={obras:false,eventos:false,config:false};
+  const emit=t=>{if(loaded[t])subs[t].forEach(f=>f())};
+  async function load(t){const {data,error}=await sb.from(t).select('id,data');if(error)throw error;cache[t]=new Map(data.map(r=>[r.id,r.data||{}]));loaded[t]=true;emit(t)}
+  const chk=async(t,r)=>{if(r.error){load(t).catch(()=>{});throw r.error}};
+  return {
+    doc(path){const [t,id]=path.split('/');return{
+      async set(d){cache[t].set(id,d);emit(t);await chk(t,await sb.from(t).upsert({id,data:d}))},
+      async update(p){const c=cache[t].get(id);if(c){cache[t].set(id,{...c,...p});emit(t)}await chk(t,await sb.rpc('parchear',{tabla:t,fila:id,cambio:p}))},
+      async delete(){cache[t].delete(id);emit(t);await chk(t,await sb.from(t).delete().eq('id',id))},
+      onSnapshot(cb){subs[t].push(()=>{const d=cache[t].get(id);cb({exists:!!d,data:()=>d,metadata:{fromCache:false}})});emit(t)}
+    }},
+    collection(t){const q={o:null,orderBy(k){q.o=k;return q},onSnapshot(cb){subs[t].push(()=>{const docs=[...cache[t].entries()].map(([id,d])=>({id,data:()=>d}));if(q.o)docs.sort((a,b)=>(a.data()[q.o]??1e9)-(b.data()[q.o]??1e9));cb({docs,metadata:{fromCache:false}})});emit(t)}};return q},
+    async start(){
+      await Promise.all(T3.map(load));
+      sb.channel('cambios').on('postgres_changes',{event:'*',schema:'public'},p=>{
+        const t=p.table;if(!cache[t])return;
+        if(p.eventType==='DELETE'){if(p.old&&p.old.id)cache[t].delete(p.old.id)}
+        else if(p.new&&p.new.id){if(p.new.data)cache[t].set(p.new.id,p.new.data);else{load(t).catch(()=>{});return}}
+        emit(t);
+      }).subscribe();
+      // al volver a la app, refrescar todo (por si el GPT cambió algo)
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')T3.forEach(t=>load(t).catch(()=>{}))});
+    }
+  };
+}
+
+async function conectar(){
+  const r=await sb.rpc('reclamar_datos');if(r.error)console.warn(r.error);
+  db=crearDb(sb);
+  const timer=setTimeout(()=>status('Los datos tardan en llegar. Comprueba la conexión.',true),10000);
+  const done=()=>{if(ready.obras&&ready.eventos&&ready.excel){clearTimeout(timer);status('')}};
+  db.collection('obras').orderBy('orden').onSnapshot(s=>{OBRAS=s.docs.map(x=>({id:x.id,...x.data()}));ready.obras=true;done();render()});
+  db.collection('eventos').onSnapshot(s=>{EVENTOS=s.docs.map(x=>({id:x.id,...x.data()}));ready.eventos=true;done();render();maybeToast()});
+  db.doc('config/excel').onSnapshot(s=>{EXCEL=s.exists?s.data():null;ready.excel=true;done();render()});
+  try{await db.start()}catch(e){clearTimeout(timer);status('Error al leer los datos: '+(e&&e.message||'sin conexión'),true)}
+}
+
+function pantallaLogin(){
+  let alta=false;
+  $('login').hidden=false;
+  const msg=(t,ok)=>{$('l-m').textContent=t||'';$('l-m').className='msg'+(ok?' ok':'')};
+  $('l-t').onclick=()=>{alta=!alta;$('l-b').textContent=alta?'Crear cuenta':'Entrar';$('l-t').textContent=alta?'Ya tengo cuenta: entrar':'Primera vez: crear mi cuenta';$('l-sub').textContent=alta?'Elige una contraseña de al menos 8 caracteres.':'Entra con tu correo y contraseña.';$('l-p').autocomplete=alta?'new-password':'current-password';msg('')};
+  $('lf').onsubmit=async e=>{e.preventDefault();
+    const email=$('l-e').value.trim(),password=$('l-p').value;
+    $('l-b').disabled=true;msg(alta?'Creando cuenta…':'Entrando…',true);
+    try{
+      if(alta){
+        const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+        if(error)throw error;
+        if(!data.session){msg('Te he enviado un correo. Pulsa el enlace para confirmar y luego entra aquí.',true);return}
+      }else{
+        const {error}=await sb.auth.signInWithPassword({email,password});
+        if(error)throw error;
+      }
+    }catch(err){
+      const m=(err&&err.message)||'';
+      msg(/Invalid login/i.test(m)?'Correo o contraseña incorrectos.':/not confirmed/i.test(m)?'Falta confirmar el correo: mira tu bandeja de entrada.':/already registered/i.test(m)?'Ese correo ya tiene cuenta: entra con él.':/Signups not allowed/i.test(m)?'No se pueden crear cuentas nuevas.':'No se ha podido: '+m);
+    }finally{$('l-b').disabled=false}
+  };
+}
+
 render();
 (async()=>{
-  const use=window.claude&&window.claude.use?window.claude.use.bind(window.claude):null;
-  if(!use){status('Abre la app desde claude.ai con tu sesión iniciada para ver tus obras.',true);return}
-  const [d,dw]=await Promise.all([use('db'),use('downloads')]);
-  db=d; dl=dw;
-  if(!db){status('No se pueden cargar los datos en esta vista. Inicia sesión en Claude y vuelve a abrir la app.',true);ready={obras:true,eventos:true,excel:true};render();return}
-  const timer=setTimeout(()=>status('Los datos tardan en llegar. Comprueba la conexión; la app seguirá intentándolo.',true),10000);
-  const done=()=>{if(ready.obras&&ready.eventos&&ready.excel){clearTimeout(timer);status('')}};
-  const err=e=>{clearTimeout(timer);status('Error al leer los datos ('+(e&&e.code||'desconocido')+').',true)};
-  db.collection('obras').orderBy('orden').onSnapshot(s=>{OBRAS=s.docs.map(x=>({id:x.id,...x.data()}));if(!s.metadata.fromCache)ready.obras=true;done();render()},err);
-  db.collection('eventos').onSnapshot(s=>{EVENTOS=s.docs.map(x=>({id:x.id,...x.data()}));if(!s.metadata.fromCache)ready.eventos=true;done();render();maybeToast()},err);
-  db.doc('config/excel').onSnapshot(s=>{EXCEL=s.exists?s.data():null;if(!s.metadata.fromCache)ready.excel=true;done();render()},err);
+  if(!window.supabase){status('No se ha podido cargar la conexión. Revisa internet y recarga.',true);return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  let conectado=false;
+  const entrar=session=>{if(conectado||!session)return;conectado=true;USER=session.user&&session.user.email||'';$('login').hidden=true;conectar()};
+  sb.auth.onAuthStateChange((ev,session)=>{if(session)entrar(session)});
+  const {data}=await sb.auth.getSession();
+  if(data.session)entrar(data.session);else pantallaLogin();
 })();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
+</body>
+</html>
