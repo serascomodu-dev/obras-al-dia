@@ -333,7 +333,7 @@ function nombre(o){let p=(o.proyecto||'').trim();const c=(o.codigo||'').trim();i
 
 /* ---------- estado ---------- */
 let db=null, sb=null;
-let OBRAS=[], EVENTOS=[], EXCEL=null, GASTOS=[];
+let OBRAS=[], EVENTOS=[], EXCEL=null, GASTOS=[], GCFG={};
 let ready={obras:false,eventos:false,excel:false,gastos:false};
 let view='cal', cur=new Date(T.getFullYear(),T.getMonth(),1), sel=TODAY, filt='activa', curObra=null, tab='informe';
 let toastShown=false;
@@ -572,7 +572,8 @@ function renderGastos(){
     (por.size?'<table class="resumen">'+[...por.values()].sort((a,b)=>b.s-a.s).map(x=>'<tr><td>'+esc(x.t)+' <span class="muted">('+x.n+')</span></td><td>'+esc(eur(x.s))+'</td></tr>').join('')+'</table>':'')+
     '</div>';
   if(sinObra)h+='<p class="notice err">'+sinObra+(sinObra===1?' gasto no tiene obra':' gastos no tienen obra')+'. Tócalos para ponérsela antes de sacar el Excel.</p>';
-  h+='<button class="btn dark" id="g-xls"'+(gBusy||!L.length?' disabled':'')+'>Excel de '+esc(mesNombre(gMes))+'</button>';
+  h+='<button class="btn dark" id="g-xls"'+(gBusy||!L.length?' disabled':'')+'>Hoja de gastos de '+esc(mesNombre(gMes))+'</button>'+
+    '<p class="muted" style="margin:0;font-size:13px">Nombre en la hoja: <b>'+esc(GCFG.nombre||'sin poner')+'</b> · <button class="chip" id="g-nom">Cambiar</button></p>';
   h+=L.length?L.map(g=>{const o=obraDeGasto(g);return '<button class="gasto" data-g="'+esc(g.id)+'"><span class="c">'+esc(g.comercio||'Sin comercio')+'</span><span class="i">'+esc(eur(g.importe))+'</span>'+
     '<span class="s">'+esc(fmt(g.fecha)||'Sin fecha')+(g.hora?' · '+esc(g.hora):'')+(g.concepto?' · '+esc(g.concepto):'')+'</span><span class="s">'+(g.foto?'📷':'')+'</span>'+
     '<span class="s" style="grid-column:1/-1">'+(o?esc((o.codigo&&o.codigo!==o.nombre?o.codigo+' · ':'')+o.nombre):'<b>Falta la obra</b>')+'</span></button>'}).join('')
@@ -586,6 +587,7 @@ function enlazarGastos(){
   $('g-prev').onclick=()=>{gMes=mesMas(gMes,-1);renderGastos()};
   $('g-next').onclick=()=>{gMes=mesMas(gMes,1);renderGastos()};
   if($('g-xls'))$('g-xls').onclick=excelGastos;
+  if($('g-nom'))$('g-nom').onclick=()=>pedirNombre();
   $('v-gastos').onclick=e=>{const b=e.target.closest('[data-g]');if(b){const g=GASTOS.find(x=>x.id===b.dataset.g);if(g)openGastoForm(g,{})}};
 }
 // reduce la foto (lado largo 2000 px, JPEG) para subirla y para la IA
@@ -680,14 +682,25 @@ function openGastoForm(pre,opts){
     }
   };
 }
+async function pedirNombre(){
+  if(!db){noDb();return ''}
+  const v=prompt('Nombre que sale en la hoja de gastos (NOMBRE:)',GCFG.nombre||'');
+  if(v==null)return '';
+  const nombre=v.trim().toUpperCase();
+  GCFG={...GCFG,nombre};renderGastos();
+  await db.doc('config/gastos').set(GCFG).catch(fail);
+  return nombre;
+}
 async function excelGastos(){
   if(gBusy)return;
+  const nombrePersona=GCFG.nombre||await pedirNombre();
+  if(!nombrePersona)return;
   if(!window.Gastos||!window.JSZip){toast('No se ha cargado el generador de Excel. Recarga la página.');return}
   const L=gastosMes(gMes);
   if(L.some(g=>!g.obraId)&&!confirm('Hay gastos sin obra. ¿Sacar el Excel igualmente?'))return;
   gBusy=true;renderGastos();
   try{
-    const r=await Gastos.generar(L.map(g=>({...g,obra:obraDeGasto(g)})),gMes);
+    const r=await Gastos.generar(L.map(g=>({...g,obra:g.obraId===GENERAL?null:obraDeGasto(g)})),gMes,{nombre:nombrePersona});
     await entregarArchivo(r.nombre,r.data);
   }catch(e){toast(e&&e.message||'Error al generar el Excel')}
   finally{gBusy=false;renderGastos()}
@@ -889,6 +902,7 @@ async function conectar(){
   db.collection('obras').orderBy('orden').onSnapshot(s=>{OBRAS=s.docs.map(x=>({id:x.id,...x.data()}));ready.obras=true;done();render()});
   db.collection('eventos').onSnapshot(s=>{EVENTOS=s.docs.map(x=>({id:x.id,...x.data()}));ready.eventos=true;done();render();maybeToast()});
   db.doc('config/excel').onSnapshot(s=>{EXCEL=s.exists?s.data():null;ready.excel=true;done();render()});
+  db.doc('config/gastos').onSnapshot(s=>{GCFG=s.exists?s.data():{};if(view==='gastos')renderGastos()});
   db.collection('gastos').onSnapshot(s=>{GASTOS=s.docs.map(x=>({id:x.id,...x.data()}));ready.gastos=true;if(view==='gastos')renderGastos()});
   try{await db.start()}catch(e){clearTimeout(timer);status('Error al leer los datos: '+(e&&e.message||'sin conexión'),true)}
 }
