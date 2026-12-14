@@ -57,7 +57,7 @@ h3{font-family:var(--display);font-weight:600;font-size:18px;text-transform:uppe
 .notice{font-size:13px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);padding:10px 12px}
 .notice.err{color:var(--red);border-color:var(--red)}
 #login{position:fixed;inset:0;z-index:40;background:var(--head);color:var(--head-fg);display:flex;align-items:center;justify-content:center;padding:24px}
-#login[hidden]{display:none}
+[hidden]{display:none!important}
 #login form{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
 #login h1{font-family:'Barlow Condensed',sans-serif;font-size:34px;margin:0;text-transform:uppercase;letter-spacing:.02em}
 #login h1 i{color:var(--red);font-style:normal}
@@ -193,8 +193,24 @@ tr button{border:0;background:none;padding:0;text-align:left;color:inherit;font:
 .filebtn{position:relative;overflow:hidden;display:inline-grid;place-items:center}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 
+/* Gastos */
+.camara{min-height:64px;font-size:17px;gap:10px;display:flex;align-items:center;justify-content:center;width:100%}
+.camara svg{width:24px;height:24px}
+.gasto{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;background:var(--surface);border:1px solid var(--line);padding:12px;text-align:left;width:100%}
+.gasto .c{font-weight:600;overflow-wrap:anywhere}
+.gasto .i{font-family:var(--display);font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.gasto .s{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.gasto .s b{color:var(--red);font-weight:600}
+.resumen td{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+.resumen td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600;padding-left:12px}
+.resumen{width:100%;border-collapse:collapse}
+.ticketimg{max-height:220px;max-width:100%;object-fit:contain;align-self:center;background:#000}
+.leyendo{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.leyendo i{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--red);border-radius:50%}
+@media (prefers-reduced-motion:no-preference){.leyendo i{animation:gira .8s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}}
+
 /* Barra inferior */
-nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--head);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--head);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
 nav.tabbar button{border:0;background:none;color:#9C9293;padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;position:relative}
 nav.tabbar button svg{width:22px;height:22px}
 nav.tabbar button.on{color:#fff}
@@ -270,6 +286,8 @@ nav.tabbar .badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(
     <div class="stack" id="alist"></div>
   </section>
 
+  <section class="stack" id="v-gastos" hidden></section>
+
   <section class="stack" id="v-exp" hidden></section>
 </main>
 
@@ -280,6 +298,7 @@ nav.tabbar .badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(
   <button data-v="obras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-5 7 5v12M10 21v-6h4v6"/></svg>Obras</button>
   <button data-v="tareas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Tareas<span class="badge" id="tbadge" hidden></span></button>
   <button data-v="avisos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>Avisos<span class="badge" id="abadge" hidden></span></button>
+  <button data-v="gastos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Gastos</button>
   <button data-v="exp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h11l5 5v13H4zM14 3v6h6M8 13l3 3 5-5"/></svg>Informe</button>
 </nav>
 
@@ -288,6 +307,7 @@ nav.tabbar .badge{position:absolute;top:6px;left:calc(50% + 6px);background:var(
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="semanal.js"></script>
+<script src="gastos.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 (function(){
@@ -313,8 +333,8 @@ function nombre(o){let p=(o.proyecto||'').trim();const c=(o.codigo||'').trim();i
 
 /* ---------- estado ---------- */
 let db=null, sb=null;
-let OBRAS=[], EVENTOS=[], EXCEL=null;
-let ready={obras:false,eventos:false,excel:false};
+let OBRAS=[], EVENTOS=[], EXCEL=null, GASTOS=[];
+let ready={obras:false,eventos:false,excel:false,gastos:false};
 let view='cal', cur=new Date(T.getFullYear(),T.getMonth(),1), sel=TODAY, filt='activa', curObra=null, tab='informe';
 let toastShown=false;
 const obra=id=>OBRAS.find(o=>o.id===id);
@@ -341,9 +361,9 @@ function noDb(){toast('Inicia sesión para guardar cambios.');return Promise.res
 /* ---------- navegación ---------- */
 function show(v){
   view=v;
-  for(const s of ['cal','obras','obra','tareas','avisos','exp'])$('v-'+s).hidden=(s!==v);
+  for(const s of ['cal','obras','obra','tareas','avisos','gastos','exp'])$('v-'+s).hidden=(s!==v);
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='obra'&&b.dataset.v==='obras')));
-  $('fab').hidden=(v==='exp'||v==='obras');
+  $('fab').hidden=(v==='exp'||v==='obras'||v==='gastos');
   render(); window.scrollTo(0,0);
 }
 $('tabbar').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
@@ -354,6 +374,7 @@ function render(){
   if(view==='obra')renderObra();
   if(view==='tareas')renderTareas();
   if(view==='avisos')renderAvisos();
+  if(view==='gastos')renderGastos();
   if(view==='exp')renderExp();
 }
 
@@ -525,6 +546,153 @@ function renderAvisos(){
   $('alist').innerHTML=h||'<div class="empty">Todo al día. Los recordatorios con aviso y lo que tengas por pedir aparecerán aquí.</div>';
 }
 
+/* ---------- gastos (tickets) ---------- */
+let gMes=TODAY.slice(0,7), gBusy=false;
+const EUR=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'});
+const eur=n=>EUR.format(Number(n)||0);
+const GENERAL='_general';
+const mesNombre=k=>{const [y,m]=k.split('-').map(Number);return MES[m-1]+' '+y};
+const mesMas=(k,n)=>{const [y,m]=k.split('-').map(Number);const d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const gastosMes=k=>GASTOS.filter(g=>(g.fecha||(g.creado||'').slice(0,10)).slice(0,7)===k);
+const codigoObra=o=>(o.codigo||'').trim()||nombre(o);
+function obraDeGasto(g){if(g.obraId===GENERAL)return{codigo:'GENERAL',nombre:'Gasto general (sin obra)'};const o=obra(g.obraId);return o?{codigo:codigoObra(o),nombre:nombre(o)}:null}
+function renderGastos(){
+  const box=$('v-gastos');
+  const L=gastosMes(gMes).sort((a,b)=>((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||'')));
+  const total=L.reduce((s,g)=>s+(Number(g.importe)||0),0);
+  const sinObra=L.filter(g=>!g.obraId).length;
+  const por=new Map();
+  for(const g of L){const o=obraDeGasto(g);const k=g.obraId||'';if(!por.has(k))por.set(k,{t:o?(o.codigo&&o.codigo!==o.nombre?o.codigo+' · ':'')+o.nombre:'Sin obra asignada',n:0,s:0});const x=por.get(k);x.n++;x.s+=Number(g.importe)||0}
+  let h='<h2>Gastos</h2>'+
+    '<label class="btn camara filebtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Hacer foto del ticket<input type="file" id="g-foto" accept="image/*" capture="environment"></label>'+
+    '<div class="row" style="justify-content:space-between"><label class="chip filebtn">Elegir de la galería<input type="file" id="g-gal" accept="image/*"></label><button class="chip" id="g-man">Añadir sin foto</button></div>'+
+    '<div class="calhead" style="margin-top:6px"><button class="iconbtn" id="g-prev" aria-label="Mes anterior">‹</button><h2 style="font-size:22px">'+esc(mesNombre(gMes))+'</h2><button class="iconbtn" id="g-next" aria-label="Mes siguiente">›</button></div>';
+  if(!ready.gastos&&db){box.innerHTML=h+'<div class="empty">Cargando gastos…</div>';enlazarGastos();return}
+  h+='<div class="sheet" style="padding:14px;display:flex;flex-direction:column;gap:8px"><div class="stat"><span class="eyebrow">Total del mes · '+L.length+(L.length===1?' ticket':' tickets')+'</span><b>'+esc(eur(total))+'</b></div>'+
+    (por.size?'<table class="resumen">'+[...por.values()].sort((a,b)=>b.s-a.s).map(x=>'<tr><td>'+esc(x.t)+' <span class="muted">('+x.n+')</span></td><td>'+esc(eur(x.s))+'</td></tr>').join('')+'</table>':'')+
+    '</div>';
+  if(sinObra)h+='<p class="notice err">'+sinObra+(sinObra===1?' gasto no tiene obra':' gastos no tienen obra')+'. Tócalos para ponérsela antes de sacar el Excel.</p>';
+  h+='<button class="btn dark" id="g-xls"'+(gBusy||!L.length?' disabled':'')+'>Excel de '+esc(mesNombre(gMes))+'</button>';
+  h+=L.length?L.map(g=>{const o=obraDeGasto(g);return '<button class="gasto" data-g="'+esc(g.id)+'"><span class="c">'+esc(g.comercio||'Sin comercio')+'</span><span class="i">'+esc(eur(g.importe))+'</span>'+
+    '<span class="s">'+esc(fmt(g.fecha)||'Sin fecha')+(g.hora?' · '+esc(g.hora):'')+(g.concepto?' · '+esc(g.concepto):'')+'</span><span class="s">'+(g.foto?'📷':'')+'</span>'+
+    '<span class="s" style="grid-column:1/-1">'+(o?esc((o.codigo&&o.codigo!==o.nombre?o.codigo+' · ':'')+o.nombre):'<b>Falta la obra</b>')+'</span></button>'}).join('')
+    :'<div class="empty">No hay gastos en '+esc(mesNombre(gMes).toLowerCase())+'. Haz una foto a un ticket y la app leerá el comercio, la fecha, la hora y el importe.</div>';
+  box.innerHTML=h;enlazarGastos();
+}
+function enlazarGastos(){
+  const pick=e=>{const f=e.target.files[0];e.target.value='';if(f)nuevoTicket(f)};
+  $('g-foto').onchange=pick;$('g-gal').onchange=pick;
+  $('g-man').onclick=()=>openGastoForm({id:uid(),fecha:TODAY},{nuevo:true});
+  $('g-prev').onclick=()=>{gMes=mesMas(gMes,-1);renderGastos()};
+  $('g-next').onclick=()=>{gMes=mesMas(gMes,1);renderGastos()};
+  if($('g-xls'))$('g-xls').onclick=excelGastos;
+  $('v-gastos').onclick=e=>{const b=e.target.closest('[data-g]');if(b){const g=GASTOS.find(x=>x.id===b.dataset.g);if(g)openGastoForm(g,{})}};
+}
+// reduce la foto (lado largo 2000 px, JPEG) para subirla y para la IA
+async function comprimir(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ko(new Error('No se puede abrir la imagen'));i.src=url});
+    const k=Math.min(1,2000/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.82));
+    const b64=c.toDataURL('image/jpeg',0.82).split(',')[1];
+    return {blob,b64};
+  }finally{URL.revokeObjectURL(url)}
+}
+async function errorFuncion(error){try{const j=await error.context.json();return j.error||error.message}catch(e){return error&&error.message||'sin conexión'}}
+async function nuevoTicket(file){
+  if(!db)return noDb();
+  const id=uid(), foto=USERID+'/'+id+'.jpg';
+  const f=openGastoForm({id,fecha:TODAY},{nuevo:true,leyendo:true,previa:URL.createObjectURL(file)});
+  let img;
+  try{img=await comprimir(file)}catch(e){f.estado('No he podido abrir la foto. Rellena los datos a mano.',true);return}
+  const subida=sb.storage.from('tickets').upload(foto,img.blob,{contentType:'image/jpeg',upsert:true}).then(r=>{if(r.error)throw r.error;return foto}).catch(e=>{console.warn(e);toast('La foto no se ha podido guardar, pero el gasto sí se puede guardar.');return ''});
+  f.subiendo(subida);
+  try{
+    const {data,error}=await sb.functions.invoke('leer-ticket',{body:{imagen:img.b64,tipo:'image/jpeg',hoy:TODAY}});
+    if(error)throw new Error(await errorFuncion(error));
+    if(!data.legible&&!data.importe)f.estado('No parece un ticket o no se lee bien. Revisa los datos o rellénalos a mano.',true);
+    else f.estado('Datos leídos del ticket. Revísalos y elige la obra.');
+    f.rellenar(data);
+  }catch(e){f.estado('No he podido leer el ticket ('+(e.message||e)+'). Rellena los datos a mano.',true)}
+}
+function openGastoForm(pre,opts){
+  opts=opts||{};
+  const ultima=localStorage.getItem('ultimaObraGasto')||'';
+  const obraSel=opts.nuevo?(obra(ultima)||ultima===GENERAL?ultima:''):(pre.obraId||'');
+  const lista=OBRAS.filter(o=>estadoDe(o)!=='terminada'||o.id===pre.obraId).sort((a,b)=>codigoObra(a).localeCompare(codigoObra(b)));
+  let foto=pre.foto||'';
+  $('modal').innerHTML='<div class="overlay" id="ov"><form class="form gut" id="f" novalidate>'+
+    '<h3>'+(opts.nuevo?'Nuevo gasto':'Editar gasto')+'</h3>'+
+    '<img class="ticketimg" id="g-img" alt="Foto del ticket"'+(opts.previa?' src="'+esc(opts.previa)+'"':' hidden')+'>'+
+    '<div id="g-est">'+(opts.leyendo?'<div class="leyendo"><i></i>Leyendo el ticket…</div>':'')+'</div>'+
+    '<label>Obra<select id="g-o" required><option value="">— Elige la obra —</option>'+lista.map(o=>'<option value="'+esc(o.id)+'"'+(obraSel===o.id?' selected':'')+'>'+esc((o.codigo?o.codigo.trim()+' · ':'')+nombre(o))+'</option>').join('')+'<option value="'+GENERAL+'"'+(obraSel===GENERAL?' selected':'')+'>Gasto general (sin obra)</option></select></label>'+
+    '<label>Comercio<input id="g-c" value="'+esc(pre.comercio||'')+'" placeholder="Nombre del establecimiento"></label>'+
+    '<div class="two"><label>Importe (€)<input id="g-i" inputmode="decimal" value="'+(pre.importe!=null&&pre.importe!==''?esc(String(pre.importe).replace('.',',')):'')+'" placeholder="0,00"></label><label>Concepto<input id="g-k" value="'+esc(pre.concepto||'')+'" placeholder="Gasolina, comida…"></label></div>'+
+    '<div class="two"><label>Fecha<input id="g-d" type="date" value="'+esc(pre.fecha||'')+'"></label><label>Hora<input id="g-h" type="time" value="'+esc(pre.hora||'')+'"></label></div>'+
+    '<label>CIF del comercio<input id="g-n" value="'+esc(pre.cif||'')+'" placeholder="Opcional"></label>'+
+    '<label>Nota<input id="g-t" value="'+esc(pre.nota||'')+'" placeholder="Opcional"></label>'+
+    '<div class="two"><button type="button" class="btn ghost" id="f-x">'+(opts.nuevo?'Cancelar':'Cerrar')+'</button><button class="btn" type="submit">Guardar</button></div>'+
+    (opts.nuevo?'':'<button type="button" class="btn ghost" id="g-del" style="color:var(--red)">Borrar gasto</button>')+
+    '</form></div>';
+  const tocado=new Set();
+  ['g-c','g-i','g-k','g-d','g-h','g-n'].forEach(k=>$(k).addEventListener('input',()=>tocado.add(k)));
+  if(foto&&!opts.previa&&sb)sb.storage.from('tickets').createSignedUrl(foto,600).then(r=>{if(r.data&&$('g-img')){$('g-img').src=r.data.signedUrl;$('g-img').hidden=false}});
+  let guardado=false, subida=null;
+  const cerrar=()=>{if(opts.previa)URL.revokeObjectURL(opts.previa);closeModal();
+    if(opts.nuevo&&!guardado&&sb)(subida||Promise.resolve(foto)).then(p=>{if(p)sb.storage.from('tickets').remove([p]).catch(()=>{})})};
+  $('f-x').onclick=cerrar;
+  $('ov').onclick=e=>{if(e.target.id==='ov')cerrar()};
+  if($('g-del'))$('g-del').onclick=async()=>{
+    if(!confirm('¿Borrar este gasto de '+eur(pre.importe)+'?'))return;
+    closeModal();
+    await db.doc('gastos/'+pre.id).delete().catch(fail);
+    if(foto)sb.storage.from('tickets').remove([foto]).catch(()=>{});
+    toast('Gasto borrado');
+  };
+  $('f').onsubmit=async e=>{e.preventDefault();if(!db)return noDb();
+    const obraId=$('g-o').value;
+    if(!obraId){toast('Elige la obra a la que se carga el gasto.');$('g-o').focus();return}
+    const imp=parseFloat(($('g-i').value||'').replace(/\s|€/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
+    if(!isFinite(imp)||imp<=0){toast('Pon el importe del ticket.');$('g-i').focus();return}
+    if(!$('g-d').value){toast('Pon la fecha del ticket.');$('g-d').focus();return}
+    if(subida){const b=$('f').querySelector('[type=submit]');b.disabled=true;b.textContent='Guardando foto…';foto=await subida;if(!$('f'))return}
+    const g={fecha:$('g-d').value,hora:$('g-h').value,comercio:$('g-c').value.trim(),cif:$('g-n').value.trim(),concepto:$('g-k').value.trim(),importe:Math.round(imp*100)/100,obraId,nota:$('g-t').value.trim(),foto,ia:!!(pre.ia||opts.leyendo),creado:pre.creado||new Date().toISOString()};
+    guardado=true;
+    localStorage.setItem('ultimaObraGasto',obraId);
+    if(opts.previa)URL.revokeObjectURL(opts.previa);
+    closeModal();
+    await db.doc('gastos/'+pre.id).set(g).catch(fail);
+    if(g.fecha.slice(0,7)!==gMes){gMes=g.fecha.slice(0,7);renderGastos()}
+    toast('Gasto de '+eur(g.importe)+' guardado');
+  };
+  const vivo=()=>!!$('f')&&$('g-o');
+  return {
+    estado(t,err){if(vivo())$('g-est').innerHTML=t?'<p class="notice'+(err?' err':'')+'" style="margin:0">'+esc(t)+'</p>':''},
+    subiendo(p){subida=p},
+    rellenar(d){if(!vivo())return;
+      const put=(k,v)=>{if(v!=null&&v!==''&&!tocado.has(k))$(k).value=v};
+      put('g-c',d.comercio);put('g-k',d.concepto);put('g-d',d.fecha);put('g-h',d.hora);put('g-n',d.cif);
+      if(d.importe)put('g-i',String(d.importe.toFixed(2)).replace('.',','));
+      pre.ia=true;
+    }
+  };
+}
+async function excelGastos(){
+  if(gBusy)return;
+  if(!window.Gastos||!window.JSZip){toast('No se ha cargado el generador de Excel. Recarga la página.');return}
+  const L=gastosMes(gMes);
+  if(L.some(g=>!g.obraId)&&!confirm('Hay gastos sin obra. ¿Sacar el Excel igualmente?'))return;
+  gBusy=true;renderGastos();
+  try{
+    const r=await Gastos.generar(L.map(g=>({...g,obra:obraDeGasto(g)})),gMes);
+    await entregarArchivo(r.nombre,r.data);
+  }catch(e){toast(e&&e.message||'Error al generar el Excel')}
+  finally{gBusy=false;renderGastos()}
+}
+
 /* ---------- informe semanal ---------- */
 let busy=false;
 function renderExp(){
@@ -682,12 +850,12 @@ async function entregarArchivo(nombreArchivo,bytes){
 /* ---------- datos en Supabase ---------- */
 const SB_URL='https://lmkchqmwixhqqchlunfa.supabase.co';
 const SB_KEY='sb_publishable_mjknMCdgQq6ThGYxQ49WOA_MwNqHdBq';
-let USER='';
+let USER='', USERID='';
 function crearDb(sb){
-  const T3=['obras','eventos','config'];
-  const cache={obras:new Map(),eventos:new Map(),config:new Map()};
-  const subs={obras:[],eventos:[],config:[]};
-  const loaded={obras:false,eventos:false,config:false};
+  const T3=['obras','eventos','config','gastos'];
+  const cache={obras:new Map(),eventos:new Map(),config:new Map(),gastos:new Map()};
+  const subs={obras:[],eventos:[],config:[],gastos:[]};
+  const loaded={obras:false,eventos:false,config:false,gastos:false};
   const emit=t=>{if(loaded[t])subs[t].forEach(f=>f())};
   async function load(t){const {data,error}=await sb.from(t).select('id,data');if(error)throw error;cache[t]=new Map(data.map(r=>[r.id,r.data||{}]));loaded[t]=true;emit(t)}
   const chk=async(t,r)=>{if(r.error){load(t).catch(()=>{});throw r.error}};
@@ -721,6 +889,7 @@ async function conectar(){
   db.collection('obras').orderBy('orden').onSnapshot(s=>{OBRAS=s.docs.map(x=>({id:x.id,...x.data()}));ready.obras=true;done();render()});
   db.collection('eventos').onSnapshot(s=>{EVENTOS=s.docs.map(x=>({id:x.id,...x.data()}));ready.eventos=true;done();render();maybeToast()});
   db.doc('config/excel').onSnapshot(s=>{EXCEL=s.exists?s.data():null;ready.excel=true;done();render()});
+  db.collection('gastos').onSnapshot(s=>{GASTOS=s.docs.map(x=>({id:x.id,...x.data()}));ready.gastos=true;if(view==='gastos')renderGastos()});
   try{await db.start()}catch(e){clearTimeout(timer);status('Error al leer los datos: '+(e&&e.message||'sin conexión'),true)}
 }
 
@@ -753,7 +922,7 @@ render();
   if(!window.supabase){status('No se ha podido cargar la conexión. Revisa internet y recarga.',true);return}
   sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   let conectado=false;
-  const entrar=session=>{if(conectado||!session)return;conectado=true;USER=session.user&&session.user.email||'';$('login').hidden=true;conectar()};
+  const entrar=session=>{if(conectado||!session)return;conectado=true;USER=session.user&&session.user.email||'';USERID=session.user&&session.user.id||'';$('login').hidden=true;conectar()};
   sb.auth.onAuthStateChange((ev,session)=>{if(session)entrar(session)});
   const {data}=await sb.auth.getSession();
   if(data.session)entrar(data.session);else pantallaLogin();

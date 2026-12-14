@@ -1,5 +1,5 @@
 // Obras al Día: guarda la app para abrirla rápido; los datos siempre vienen de Supabase.
-const C='obras-v1';
+const C='obras-v2';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
