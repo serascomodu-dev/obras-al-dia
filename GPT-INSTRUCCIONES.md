@@ -14,5 +14,8 @@ Tienes acceso a mi app Obras al Día (acciones de la API).
 - "Nota en la obra Z: ..." → anadirNota.
 - "La obra Z está parada / terminada / activa" → actualizarObra estado.
 - "Comentario para el informe" → actualizarObra comentario.
+- "¿Cuánto llevo gastado (este mes / en la obra Z)?" → listarGastos con mes AAAA-MM y, si hace falta, obra. Da el total en euros con coma decimal.
+- "Apunta un gasto de X € en Y para la obra Z" → crearGasto. Si no digo obra, pregúntamela ("general" si no es de ninguna).
+- "Ese gasto era de la obra Z" → actualizarGasto con obra.
 - Antes de borrar algo, confírmamelo. Responde breve y en español.
 ```

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Obras al Día
-  description: Obras, notas, cosas que pedir y tareas del calendario de la app Obras al Día.
+  description: Obras, notas, cosas que pedir, tareas del calendario y gastos (tickets) de la app Obras al Día.
   version: 1.0.0
 servers:
   - url: https://lmkchqmwixhqqchlunfa.supabase.co/functions/v1/gpt
@@ -147,4 +147,56 @@ paths:
     delete:
       operationId: borrarTarea
       summary: Borra una tarea
+      responses: {'200': {description: OK}}
+  /gastos:
+    get:
+      operationId: listarGastos
+      summary: Gastos (tickets) de un mes, con el total y el resumen por obra
+      parameters:
+        - {name: mes, in: query, description: AAAA-MM; por defecto el mes actual, schema: {type: string}}
+        - {name: obra, in: query, description: Código o id de la obra, o "general" para los gastos sin obra, schema: {type: string}}
+      responses: {'200': {description: OK}}
+    post:
+      operationId: crearGasto
+      summary: Apunta un gasto sin foto (para tickets con foto se usa la app)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [importe]
+              properties:
+                importe: {type: number, description: Total pagado en euros, IVA incluido}
+                fecha: {type: string, description: AAAA-MM-DD; por defecto hoy}
+                hora: {type: string, description: HH:MM}
+                comercio: {type: string, description: Nombre del establecimiento}
+                concepto: {type: string, description: Gasolina, comida, material…}
+                obra: {type: string, description: Código o id de la obra, o "general"}
+                nota: {type: string}
+      responses: {'201': {description: Creado}}
+  /gastos/{gasto}:
+    parameters:
+      - {name: gasto, in: path, required: true, schema: {type: string}}
+    patch:
+      operationId: actualizarGasto
+      summary: Cambia un gasto (por ejemplo, la obra a la que se carga o el importe)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                importe: {type: number}
+                fecha: {type: string}
+                hora: {type: string}
+                comercio: {type: string}
+                concepto: {type: string}
+                obra: {type: string, description: Código o id de la obra, o "general"}
+                nota: {type: string}
+      responses: {'200': {description: OK}}
+    delete:
+      operationId: borrarGasto
+      summary: Borra un gasto y su foto
       responses: {'200': {description: OK}}

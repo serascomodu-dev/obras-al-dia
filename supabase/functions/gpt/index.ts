@@ -50,6 +50,31 @@ async function buscarObra(ref: string) {
   const lista = await todas('obras'); const r = norm(ref);
   return lista.find((x: any) => norm(x.codigo).trim() === r.trim()) || null;
 }
+const GENERAL = '_general';
+const r2 = (n: number) => Math.round(n * 100) / 100;
+const nombreObra = (o: any) => { let p = String(o.proyecto || '').trim(); const c = String(o.codigo || '').trim(); if (c && p.toUpperCase().startsWith(c.toUpperCase())) p = p.slice(c.length).replace(/^[\s\-–:]+/, ''); return p || c; };
+function obraDeGasto(g: any, obras: Map<string, any>) {
+  if (g.obraId === GENERAL) return { obraId: GENERAL, obra: 'Gasto general (sin obra)', codigo: '' };
+  const o = g.obraId && obras.get(g.obraId);
+  return o ? { obraId: o.id, obra: nombreObra(o), codigo: String(o.codigo || '').trim() } : { obraId: null, obra: 'Sin obra asignada', codigo: '' };
+}
+async function obraParaGasto(ref: unknown) {
+  if (ref === undefined) return undefined;
+  const r = String(ref ?? '').trim();
+  if (!r) return null;
+  if (norm(r) === 'general' || r === GENERAL) return GENERAL;
+  const o = await buscarObra(r); if (!o) throw new Error('obra no encontrada: ' + r);
+  return o.id;
+}
+function limpiarGasto(b: any, base: any = {}) {
+  const g = { ...base };
+  if (b.fecha !== undefined) { if (!/^\d{4}-\d{2}-\d{2}$/.test(b.fecha || '')) throw new Error('fecha debe ser AAAA-MM-DD'); g.fecha = b.fecha; }
+  if (b.hora !== undefined) { if (b.hora && !/^\d{2}:\d{2}$/.test(b.hora)) throw new Error('hora debe ser HH:MM o vacía'); g.hora = b.hora || ''; }
+  if (b.importe !== undefined) { const n = Number(String(b.importe).replace(',', '.')); if (!isFinite(n) || n <= 0) throw new Error('importe debe ser un número mayor que 0'); g.importe = r2(n); }
+  for (const k of ['comercio', 'concepto', 'nota', 'cif']) if (b[k] !== undefined) g[k] = String(b[k] ?? '').trim();
+  return g;
+}
+
 function limpiarTarea(b: any, base: any = {}) {
   const t = { ...base };
   if (b.titulo !== undefined) t.titulo = String(b.titulo).trim();
@@ -151,6 +176,46 @@ Deno.serve(async (req) => {
         const t = limpiarTarea(body, e); await guardar('eventos', e.id, t); return json(t);
       }
       if (m === 'DELETE') { const { error } = await sb.from('eventos').delete().eq('id', e.id); if (error) throw error; return json({ ok: true }); }
+    }
+    // ----- gastos (tickets) -----
+    if (p[0] === 'gastos' && p.length === 1 && m === 'GET') {
+      const mes = url.searchParams.get('mes') || hoy().slice(0, 7);
+      if (!/^\d{4}-\d{2}$/.test(mes)) return fallo('mes debe ser AAAA-MM');
+      const obras = new Map((await todas('obras')).map((o: any) => [o.id, o]));
+      let l = (await todas('gastos')).filter((g: any) => String(g.fecha || g.creado || '').slice(0, 7) === mes);
+      const ref = url.searchParams.get('obra');
+      if (ref) {
+        const id = await obraParaGasto(ref);
+        l = l.filter((g: any) => (g.obraId || null) === id);
+      }
+      l.sort((a: any, b: any) => String(a.fecha || '').concat(a.hora || '').localeCompare(String(b.fecha || '').concat(b.hora || '')));
+      const gastos = l.map((g: any) => ({ id: g.id, fecha: g.fecha, hora: g.hora || '', comercio: g.comercio || '', concepto: g.concepto || '', importe: Number(g.importe) || 0, nota: g.nota || '', conFoto: !!g.foto, ...obraDeGasto(g, obras) }));
+      const por = new Map<string, any>();
+      for (const g of gastos) { const k = g.obraId || ''; if (!por.has(k)) por.set(k, { obraId: g.obraId, codigo: g.codigo, obra: g.obra, tickets: 0, total: 0 }); const x = por.get(k); x.tickets++; x.total = r2(x.total + g.importe); }
+      return json({ hoy: hoy(), mes, total: r2(gastos.reduce((s: number, g: any) => s + g.importe, 0)), tickets: gastos.length, porObra: [...por.values()].sort((a, b) => b.total - a.total), gastos });
+    }
+    if (p[0] === 'gastos' && p.length === 1 && m === 'POST') {
+      if (body.importe === undefined) return fallo('importe es obligatorio');
+      const g = limpiarGasto({ fecha: hoy(), ...body }, { hora: '', comercio: '', concepto: '', nota: '', cif: '', foto: '', ia: false, creado: new Date().toISOString() });
+      const ob = await obraParaGasto(body.obra ?? body.obraId); g.obraId = ob ?? '';
+      const id = uid(); await guardar('gastos', id, g, true);
+      const obras = new Map((await todas('obras')).map((o: any) => [o.id, o]));
+      return json({ id, ...g, ...obraDeGasto(g, obras) }, 201);
+    }
+    if (p[0] === 'gastos' && p[1]) {
+      const g = await leer('gastos', p[1]); if (!g) return fallo('Gasto no encontrado', 404);
+      if (m === 'PATCH') {
+        const n = limpiarGasto(body, g);
+        const ob = await obraParaGasto(body.obra ?? body.obraId); if (ob !== undefined) n.obraId = ob ?? '';
+        await guardar('gastos', g.id, n);
+        const obras = new Map((await todas('obras')).map((o: any) => [o.id, o]));
+        return json({ ...n, ...obraDeGasto(n, obras) });
+      }
+      if (m === 'DELETE') {
+        const { error } = await sb.from('gastos').delete().eq('id', g.id); if (error) throw error;
+        if (g.foto) await sb.storage.from('tickets').remove([g.foto]);
+        return json({ ok: true });
+      }
     }
     return fallo('Ruta no encontrada', 404);
   } catch (e) {
