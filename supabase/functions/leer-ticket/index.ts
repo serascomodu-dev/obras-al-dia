@@ -46,7 +46,10 @@ Deno.serve(async (req) => {
   if (imagen.length > 7_000_000) return json({ error: 'La imagen es demasiado grande' }, 413);
   const hoy = /^\d{4}-\d{2}-\d{2}$/.test(body.hoy || '') ? body.hoy : new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
 
-  const client = new Anthropic();
+  // límite propio por debajo de los 150 s de Supabase, para devolver un error claro
+  const client = new Anthropic({ timeout: 60_000, maxRetries: 1 });
+  const t0 = Date.now();
+  console.log('leer-ticket: inicio, imagen de', Math.round(imagen.length * 0.75 / 1024), 'KB');
   try {
     // deno-lint-ignore no-explicit-any
     const r: any = await client.beta.messages.create({
@@ -67,6 +70,7 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     } as any);
 
+    console.log('leer-ticket: respuesta en', Date.now() - t0, 'ms', r.model, r.stop_reason, JSON.stringify(r.usage || {}));
     if (r.stop_reason === 'refusal') return json({ error: 'No se ha podido analizar esta imagen' }, 422);
     const texto = (r.content || []).filter((b: { type: string }) => b.type === 'text').map((b: { text: string }) => b.text).join('');
     const d = JSON.parse(texto);
@@ -81,9 +85,12 @@ Deno.serve(async (req) => {
       concepto: String(d.concepto || '').trim(),
     });
   } catch (e) {
+    console.error('leer-ticket: fallo tras', Date.now() - t0, 'ms', e instanceof Anthropic.APIError ? e.status : '', (e as Error)?.message);
+    if (e instanceof Anthropic.APIConnectionTimeoutError) return json({ error: 'La IA ha tardado demasiado en responder' }, 504);
+    if (e instanceof Anthropic.APIConnectionError) return json({ error: 'No se ha podido conectar con la IA' }, 502);
     if (e instanceof Anthropic.AuthenticationError) return json({ error: 'La clave ANTHROPIC_API_KEY no es válida' }, 500);
     if (e instanceof Anthropic.RateLimitError) return json({ error: 'Demasiadas peticiones; prueba en un momento' }, 429);
-    if (e instanceof Anthropic.APIError) return json({ error: 'Error de la IA (' + e.status + ')' }, 502);
+    if (e instanceof Anthropic.APIError) return json({ error: 'Error de la IA (' + e.status + '): ' + String(e.message || '').slice(0, 160) }, 502);
     if (e instanceof SyntaxError) return json({ error: 'La IA no ha devuelto datos válidos' }, 502);
     console.error(e);
     return json({ error: 'Error inesperado al leer el ticket' }, 500);
